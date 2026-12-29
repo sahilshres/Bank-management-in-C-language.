@@ -3,6 +3,9 @@
 #include <stdlib.h>
 #include <conio.h>
 
+#define BANK_NAME "NOOD"
+#define BANK_PHONE "9767242795"
+
 #define LENGTH_NAME 100
 #define MAX_ACCOUNTS 100
 #define LENGTH_PHONE 11
@@ -18,8 +21,8 @@
 #define TX_TRANSFER_OUT 3
 #define TX_TRANSFER_IN 4
 
-#define ACCOUNTS_FILE "accounts.dat"             // "accounts.dat"
-#define TRANSACTIONS_FILE "transaction.dat"      // "transaction.dat"
+#define ACCOUNTS_FILE "accounts.dat"         // "accounts.dat"
+#define TRANSACTIONS_FILE "transactions.dat" // "transaction.dat"
 
 int nextSerial = 1; // gobal variable.
 
@@ -84,6 +87,7 @@ int readDouble(double *value)
 int Menu()
 {
     int choice, ok;
+    printf("%22s\n", BANK_NAME);
     printf("----------------------------------------\n");
     printf("%22s\n", "MENU");
     printf("----------------------------------------\n");
@@ -96,6 +100,8 @@ int Menu()
     printf("7. LIST All\n");
     printf("8. TRANSACTION HISTORY\n");
     printf("9. EXIT\n\n");
+
+    printf("Customer care: %s\n\n", BANK_PHONE);
 
     printf("Enter your choice to move forward: ");
     ok = readInt(&choice); // ok is 1 if a number was read, 0 if the user typed letters
@@ -200,9 +206,42 @@ int isValidName(char name[])
     return 1;
 }
 
+void printHeader(char title[])
+{
+    system("cls");
+    printf("%22s\n", BANK_NAME);
+    printf("========================================\n");
+    printf("%24s\n", title);
+    printf("========================================\n");
+}
+
+int confirm(char question[])
+{
+    char ch;
+    printf("\n%s (Y/N): ", question);
+    while (1)
+    {
+        ch = _getch();
+        if (ch == 'Y' || ch == 'y')
+        {
+            printf("Yes\n");
+            return 1;
+        }
+        if (ch == 'N' || ch == 'n')
+        {
+            printf("No\n");
+            return 0;
+        }
+    }
+}
+
 int CreateAccount(struct account list[MAX_ACCOUNTS], int count) // create account
 {
     system("cls");
+    printf("%22s\n", BANK_NAME);
+    printf("========================================\n");
+    printf("%26s\n", "CREATE ACCOUNT");
+    printf("========================================\n");
     int ok;
     printf("NEW ACCOUNT FORM: \n\n");
     char temp[20];
@@ -314,6 +353,7 @@ void listAccounts(struct account list[MAX_ACCOUNTS], int count) // List All
     }
     else
     {
+        printf("%40s\n", BANK_NAME);
         printf("------------------------------------------------------------------------------\n");
         // %-8s  -> ID column: 8 characters wide, left-aligned
         // %-30s -> name column: 30 characters wide, left-aligned
@@ -377,29 +417,43 @@ int Login(struct account list[MAX_ACCOUNTS], int count)
 
     for (attempt = 1; attempt <= 3; attempt++)
     {
-        printf("\nEnter your Pin:");
+        if (attempt > 1)
+        {
+            system("cls");
+            printf("Account ID: %d\n", id);
+        }
+        printf("\nEnter your Pin: ");
         pin = readPin();
 
         if (pin == list[slot].pin)
         {
             return slot;
         }
-        printf("\nWrong Pin.\nYou have %d attempts left\n", 3 - attempt);
-        printf("\n\n");
+        printf("\nWrong PIN. You have %d attempts left.\n", 3 - attempt);
+        if (attempt < 3)
+        {
+            printf("Press any key to try again...");
+            _getch();
+        }
     }
-    printf("\n\nToo many wrong attempts.\n");
+    printf("\nToo many wrong attempts.\n");
     return -1;
 }
 
 void Viewaccount(struct account list[MAX_ACCOUNTS], int count)
 {
     system("cls");
+    printf("%22s\n", BANK_NAME);
+    printf("========================================\n");
+    printf("%26s\n", "VIEW ACCOUNT");
+    printf("========================================\n");
     int slot = Login(list, count);
     if (slot == -1)
     {
         return;
     }
     system("cls");
+    printf("%27s\n", BANK_NAME);
     printf("==================================================\n");
     printf("%32s\n", "ACCOUNT DETAILS");
     printf("==================================================\n");
@@ -438,64 +492,113 @@ void Deposit(struct account list[MAX_ACCOUNTS], int count)
 {
     double amount;
     int ok;
-    system("cls");
+    printHeader("DEPOSIT");
     int slot;
     slot = Login(list, count);
     if (slot == -1)
     {
         return;
     }
-    printf("\nBalance:Rs %.2lf\n", list[slot].balance);
-    printf("\nEnter the amount to deposit: Rs ");
+    system("cls");
+    printf("\nACCOUNT INFORMATION\n");
+    printf("------------------------------------------------\n");
+    printf("Account ID       : %d\n", list[slot].id);
+    printf("Account Holder   : %s\n",
+           list[slot].Account_holder_name);
+    printf("Current Balance  : Rs %.2lf\n",
+           list[slot].balance);
+
+    printf("\nDEPOSIT DETAILS\n");
+    printf("------------------------------------------------\n");
+    printf("Enter Amount     : Rs ");
+
     ok = readDouble(&amount);
-    if (ok != 1)
+
+    if (!ok || amount <= 0 ||
+        amount >= 100000000.0 - list[slot].balance)
     {
-        printf("\nNot a number.\n");
+        printf("\n  Invalid deposit amount.\n");
         return;
     }
-    if (amount <= 0)
+
+    printf("\nDeposit Amount   : Rs %.2lf\n", amount);
+    printf("New Balance      : Rs %.2lf\n",
+           list[slot].balance + amount);
+
+    if (!confirm("\nConfirm deposit"))
     {
-        printf("\nMust have more than 0.\n");
+        printf("\nDeposit cancelled.\n");
         return;
     }
+
     list[slot].balance += amount;
-    addTransaction(list[slot].id, TX_DEPOSIT, amount, list[slot].balance, 0);
-    printf("\nNew Balance: Rs %.2lf", list[slot].balance);
+
+    addTransaction(list[slot].id, TX_DEPOSIT,
+                   amount, list[slot].balance, 0);
+
+    printf("\n--------------------------------------------------\n");
+    printf("               DEPOSIT SUCCESSFUL               \n");
+    printf("--------------------------------------------------\n");
+    printf("New Balance : Rs %.2lf\n", list[slot].balance);
 }
 
 void Withdraw(struct account list[MAX_ACCOUNTS], int count)
 {
     double amount;
     int ok;
-    system("cls");
+    printHeader("WITHDRAW");
     int slot;
     slot = Login(list, count);
     if (slot == -1)
     {
         return;
     }
-    printf("\nBalance:Rs %.2lf\n", list[slot].balance);
-    printf("\nEnter the amount to withdraw: Rs ");
+    system("cls");
+    printf("\nACCOUNT INFORMATION\n");
+    printf("------------------------------------------------\n");
+    printf("Account ID      : %d\n", list[slot].id);
+    printf("Account Holder  : %s\n",
+           list[slot].Account_holder_name);
+    printf("Available Balance: Rs %.2lf\n",
+           list[slot].balance);
+
+    printf("\nWITHDRAWAL DETAILS\n");
+    printf("------------------------------------------------\n");
+    printf("Enter Amount    : Rs ");
+
     ok = readDouble(&amount);
-    if (ok != 1)
+
+    if (!ok || amount <= 0)
     {
-        printf("\nNot a number.\n");
+        printf("\nInvalid amount.\n");
         return;
     }
-    if (amount <= 0)
-    {
-        printf("\nMust have more than 0.\n");
-        return;
-    }
+
     if (amount > list[slot].balance)
     {
-        printf("\nInsufficient Balance.\n");
+        printf("\nInsufficient balance.\n");
+        return;
+    }
+
+    printf("\nWithdrawal Amount: Rs %.2lf\n", amount);
+    printf("Remaining Balance: Rs %.2lf\n",
+           list[slot].balance - amount);
+
+    if (!confirm("\nConfirm withdrawal"))
+    {
+        printf("\nWithdrawal cancelled.\n");
         return;
     }
 
     list[slot].balance -= amount;
-    addTransaction(list[slot].id, TX_WITHDRAW, amount, list[slot].balance, 0);
-    printf("\nNew Balance: Rs %.2lf", list[slot].balance);
+
+    addTransaction(list[slot].id, TX_WITHDRAW,
+                   amount, list[slot].balance, 0);
+
+    printf("\n--------------------------------------------------\n");
+    printf("              WITHDRAWAL SUCCESSFUL             \n");
+    printf("--------------------------------------------------\n");
+    printf("New Balance : Rs %.2lf\n", list[slot].balance);
 }
 
 void Transfer(struct account list[MAX_ACCOUNTS], int count)
@@ -503,7 +606,7 @@ void Transfer(struct account list[MAX_ACCOUNTS], int count)
     char ch;
     int fromslot, ok, toId, toslot;
     double amount;
-    system("cls");
+    printHeader("TRANSFER");
     if (count < 2)
     {
         printf("\nThere should be at least two account to transfer.\n");
@@ -562,55 +665,144 @@ void Transfer(struct account list[MAX_ACCOUNTS], int count)
         printf("\nInsufficient Balance.\n");
         return;
     }
-    printf("\n\nDo you want to transfer %.2lf to %s.\n",amount,list[toslot].Account_holder_name);
-    printf("\nIf Y press Yes and N for NO: ");
-    scanf("%c",&ch);
-    ClearInput();
-    if (ch == 'Y'|| ch =='y')
+
+    system("cls");
+    printf("--------------------------------------------------\n");
+    printf("               TRANSFER SUMMARY                 \n");
+    printf("--------------------------------------------------\n");
+
+    printf("FROM ACCOUNT   : %d\n", list[fromslot].id);
+    printf("SENDER         : %s\n",
+           list[fromslot].Account_holder_name);
+
+    printf("\nTO ACCOUNT     : %d\n", list[toslot].id);
+    printf("RECEIVER       : %s\n",
+           list[toslot].Account_holder_name);
+
+    printf("\nTRANSFER AMOUNT: Rs %.2lf\n", amount);
+
+    printf("SENDER BALANCE : Rs %.2lf\n",
+           list[fromslot].balance - amount);
+
+    printf("--------------------------------------------------\n");
+
+    if (amount >= 100000000.0 - list[toslot].balance)
     {
-        list[fromslot].balance -= amount;
-        list[toslot].balance += amount;
-        addTransaction(list[fromslot].id, TX_TRANSFER_OUT, amount, list[fromslot].balance, list[toslot].id);
-        addTransaction(list[toslot].id, TX_TRANSFER_IN, amount, list[toslot].balance, list[fromslot].id);
-        printf("\nNew balance of sender: Rs %.2lf", list[fromslot].balance);
+        printf("\nReceiver balance limit exceeded.\n");
+        return;
     }
-    else if (ch == 'N' || ch == 'n')
+
+    if (!confirm("Confirm this transfer"))
     {
-        printf("\nTransfer cancelled.");
+        printf("\nTransfer cancelled.\n");
+        return;
     }
-    else
-    {
-        printf("\nInvalid choice. Transfer cancelled.");
-    }
+
+    list[fromslot].balance -= amount;
+    list[toslot].balance += amount;
+
+    addTransaction(list[fromslot].id, TX_TRANSFER_OUT,
+                   amount, list[fromslot].balance,
+                   list[toslot].id);
+
+    addTransaction(list[toslot].id, TX_TRANSFER_IN,
+                   amount, list[toslot].balance,
+                   list[fromslot].id);
+
+    printf("\n--------------------------------------------------\n");
+    printf("               TRANSFER SUCCESSFUL              \n");
+    printf("--------------------------------------------------\n");
+
+    printf("Sender Balance   : Rs %.2lf\n",
+           list[fromslot].balance);
+
+    printf("Receiver Balance : Rs %.2lf\n",
+           list[toslot].balance);
 }
+
 
 int deleteAccount(struct account list[MAX_ACCOUNTS], int count)
 {
-    int i, slot, pin;
+    int slot;
+    int pin;
+
     system("cls");
+    printf("%22s\n", BANK_NAME);
+    printf("========================================\n");
+    printf("%27s\n","DELETE ACCOUNT");
+    printf("========================================\n");
+
+    printf("\n");
+    printf("ACCOUNT VERIFICATION\n");
+    printf("----------------------------------------\n");
+
     slot = Login(list, count);
+
     if (slot == -1)
     {
+        printf("\nAccount verification failed.\n");
         return count;
     }
-    if (list[slot].balance >= 0.01)
+
+    system("cls");
+    printf("%22s\n", BANK_NAME);
+    printf("========================================\n");
+    printf("%27s\n","DELETE ACCOUNT");
+    printf("========================================\n");
+
+
+    printf("\nACCOUNT DETAILS\n");
+    printf("----------------------------------------\n");
+    printf("Account ID      : %d\n", list[slot].id);
+    printf("Account Holder  : %s\n",
+           list[slot].Account_holder_name);
+    printf("Account Type    : %s\n",
+           list[slot].type == SAVINGS ? "Savings" : "Current");
+    printf("Current Balance : Rs %.2lf\n",
+           list[slot].balance);
+    printf("----------------------------------------\n");
+
+    if (list[slot].balance > 0.00)
     {
-        printf("\nThe balance should be 0 before deleting account.\n");
-        printf("Please, Transfer or Withdraw all the money first.\nThank you!\n");
+        printf("\nACCOUNT CANNOT BE DELETED.\n");
+        printf("Please withdraw or transfer the remaining\n");
+        printf("balance before deleting this account.\n");
+
         return count;
     }
-    printf("\nEnter your pin again to confirm deletion: ");
+
+    printf("\nSECURITY VERIFICATION\n");
+    printf("Enter your PIN again: ");
+
     pin = readPin();
+
     if (pin != list[slot].pin)
     {
-        printf("\nPin doesnt match.Account not deleted.\nPlease try again.\n");
+        printf("\n\nIncorrect PIN.\n");
+        printf("Account deletion cancelled.\n");
         return count;
     }
-    for (i = slot; i < count - 1; i++)
+
+    printf("\n\nWARNING: THIS ACTION CANNOT BE UNDONE.\n");
+    printf("Account ID : %d\n", list[slot].id);
+    printf("Holder     : %s\n", list[slot].Account_holder_name);
+
+    if (!confirm("Are you sure you want to delete this account?"))
+    {
+        printf("\nAccount deletion cancelled.\n");
+        return count;
+    }
+
+    for (int i = slot; i < count - 1; i++)
     {
         list[i] = list[i + 1];
     }
-    printf("Account deleted successfully");
+
+    printf("\n");
+    printf("----------------------------------------\n");
+    printf("     ACCOUNT DELETED SUCCESSFULLY\n");
+    printf("----------------------------------------\n");
+
     return count - 1;
 }
 
@@ -672,7 +864,10 @@ void showHistory(struct account list[MAX_ACCOUNTS], int count)
     char type[20];
 
     system("cls");
-
+    printf("%22s\n", BANK_NAME);
+    printf("========================================\n");
+    printf("%29s\n", "TRANSACTION HISTORY");
+    printf("========================================\n");   
     slot = Login(list, count);
 
     if (slot == -1)
@@ -689,6 +884,7 @@ void showHistory(struct account list[MAX_ACCOUNTS], int count)
     }
 
     system("cls");
+    printf("%32s\n", BANK_NAME);
     printf("===============================================================\n");
     printf("%42s\n", "BANK TRANSACTION STATEMENT");
     printf("===============================================================\n");
@@ -747,7 +943,7 @@ void showHistory(struct account list[MAX_ACCOUNTS], int count)
             if (t.kind == TX_TRANSFER_OUT ||
                 t.kind == TX_TRANSFER_IN)
             {
-                printf("      Transfer Account ID: %d\n", t.otherId);
+                printf("      Transfer Account ID: %d\n\n", t.otherId);
             }
 
             serial++;
@@ -763,6 +959,7 @@ void showHistory(struct account list[MAX_ACCOUNTS], int count)
 
     printf("===============================================================\n");
 
+    printf("For help call %s\n", BANK_PHONE);
     printf("\n\t\tThank you for banking with us!\n");
 
     fclose(fp);
@@ -773,7 +970,7 @@ int main()
     int count, choice;
     struct account acco[MAX_ACCOUNTS];
     count = loadData(acco);
-    if (count < 0)   
+    if (count < 0)
     {
         printf("accounts.dat is damaged. Program stopped so your data is not overwritten.\n");
         exit(1);
@@ -810,7 +1007,7 @@ int main()
             showHistory(acco, count);
             break;
         case 9:
-            printf("Thank you for using this: \n");
+            printf("Thank you for banking with " BANK_NAME "!\n");
             exit(0);
             break;
 
