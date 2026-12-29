@@ -18,8 +18,8 @@
 #define TX_TRANSFER_OUT 3
 #define TX_TRANSFER_IN 4
 
-#define ACCOUNTS_FILE "accounts.dat"         // "accounts.dat"
-#define TRANSACTIONS_FILE "transaction.dat" // "transaction.dat"
+#define ACCOUNTS_FILE "accounts.dat"             // "accounts.dat"
+#define TRANSACTIONS_FILE "transaction.dat"      // "transaction.dat"
 
 int nextSerial = 1; // gobal variable.
 
