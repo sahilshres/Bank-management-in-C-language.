@@ -21,8 +21,8 @@
 #define TX_TRANSFER_OUT 3
 #define TX_TRANSFER_IN 4
 
-#define ACCOUNTS_FILE "accounts.dat"         // "accounts.dat"
-#define TRANSACTIONS_FILE "transactions.dat" // "transaction.dat"
+#define ACCOUNTS_FILE "accounts.dat"               // "accounts.dat"
+#define TRANSACTIONS_FILE "transactions.dat"       // "transaction.dat"
 
 int nextSerial = 1; // gobal variable.
 
@@ -215,6 +215,21 @@ void printHeader(char title[])
     printf("========================================\n");
 }
 
+int readLine(char text[], int size)
+{
+    if (fgets(text, size, stdin) == NULL)
+        return 0;
+
+    if (strchr(text, '\n') == NULL)
+    {
+        ClearInput();
+        return 0;
+    }
+
+    text[strcspn(text, "\n")] = '\0';
+    return 1;
+}
+
 int confirm(char question[])
 {
     char ch;
@@ -235,108 +250,172 @@ int confirm(char question[])
     }
 }
 
-int CreateAccount(struct account list[MAX_ACCOUNTS], int count) // create account
+int CreateAccount(struct account list[MAX_ACCOUNTS], int count)
 {
-    system("cls");
-    printf("%22s\n", BANK_NAME);
-    printf("========================================\n");
-    printf("%26s\n", "CREATE ACCOUNT");
-    printf("========================================\n");
     int ok;
-    printf("NEW ACCOUNT FORM: \n\n");
     char temp[20];
+
+    system("cls");
+    printf("%27s\n", BANK_NAME);
+    printf("==================================================\n");
+    printf("%32s\n", "CREATE ACCOUNT");
+    printf("==================================================\n");
+
+    printf("\nNEW ACCOUNT FORM\n");
+    printf("--------------------------------------------------\n");
+
     if (count >= MAX_ACCOUNTS)
     {
-        printf("WE HAVE REACHED THE MAX AMOUNT OF ACCOUNTS.\n");
+        printf("\nWE HAVE REACHED THE MAXIMUM NUMBER OF ACCOUNTS.\n");
         return count;
     }
-    while (1)
-    {
-        printf("ENTER THE NAME OF ACCOUNT HOLDER: ");
-        scanf(" %99[^\n]", list[count].Account_holder_name);
-        ClearInput();
-        if (isValidName(list[count].Account_holder_name))
-        {
-            break;
-        }
-        printf("Name can only have letters and spaces.\n\n");
-    }
-    printf("\nENTER YOUR AGE: ");
-    ok = readInt(&list[count].age);
-    if (ok != 1)
-    {
-        printf("\nInvalid input.\n");
-        return count;
-    }
-    if (list[count].age < 18)
-    {
-        printf("\nTry again after you reach 18.\n");
-        return count;
-    }
-    else if (list[count].age > 110)
-    {
-        printf("\nEnter your real age.\n");
-        return count;
-    }
-    printf("\nENTER YOUR ADDRESS: ");
-    scanf(" %49[^\n]", list[count].Account_holder_address);
-    ClearInput();
-    while (1)
-    {
-        printf("\nENTER THE NAME OF ACCOUNT HOLDER'S FATHER: ");
-        scanf(" %99[^\n]", list[count].Father);
-        ClearInput();
-        if (isValidName(list[count].Father))
-        {
-            break;
-        }
-        printf("Name can only have letters and spaces.\n\n");
-    }
-    while (1)
-    {
-        printf("\nENTER THE NAME OF ACCOUNT HOLDER'S MOTHER: ");
-        scanf(" %99[^\n]", list[count].Mother);
-        ClearInput();
-        if (isValidName(list[count].Mother))
-        {
-            break;
-        }
-        printf("Name can only have letters and spaces.\n\n");
-    }
-    while (1)
-    {
-        printf("\nENTER YOUR PHONE NUMBER (10 digits): ");
-        scanf(" %19s", temp);
-        ClearInput();
 
-        if (isValidPhone(temp))
-        {
-            strcpy(list[count].Account_holder_phone, temp); // copy into the account
-            break;                                          // leave the loop
-        }
-    }
     while (1)
     {
-        printf("\nACCOUNT TYPE (1 = Savings, 2 = Current): ");
-        ok = readInt(&list[count].type);
+        printf("\nENTER THE NAME OF ACCOUNT HOLDER: ");
 
-        if (ok != 1)
+        if (!readLine(list[count].Account_holder_name, LENGTH_NAME))
         {
-            printf("Invalid input. Enter a number.\n");
+            printf("Invalid or too long name.\n");
             continue;
         }
 
-        if (list[count].type == SAVINGS || list[count].type == CURRENT)
+        if (isValidName(list[count].Account_holder_name))
+            break;
+
+        printf("Name can only have letters and spaces.\n");
+    }
+
+    while (1)
+    {
+        printf("\nENTER YOUR AGE: ");
+
+        ok = readInt(&list[count].age);
+
+        if (ok && list[count].age >= 18 &&
+            list[count].age <= 110)
+            break;
+
+        printf("Invalid age. Enter age between 18 and 110.\n");
+    }
+
+    while (1)
+    {
+        printf("\nENTER YOUR ADDRESS: ");
+
+        if (readLine(list[count].Account_holder_address,
+                     LENGTH_ADDRESS) &&
+            list[count].Account_holder_address[0] != '\0')
+            break;
+
+        printf("Please enter a valid address.\n");
+    }
+
+    while (1)
+    {
+        printf("\nENTER THE NAME OF ACCOUNT HOLDER'S FATHER: ");
+
+        if (readLine(list[count].Father, LENGTH_NAME) &&
+            isValidName(list[count].Father))
+            break;
+
+        printf("Name can only have letters and spaces.\n");
+    }
+
+    while (1)
+    {
+        printf("\nENTER THE NAME OF ACCOUNT HOLDER'S MOTHER: ");
+
+        if (readLine(list[count].Mother, LENGTH_NAME) &&
+            isValidName(list[count].Mother))
+            break;
+
+        printf("Name can only have letters and spaces.\n");
+    }
+
+    while (1)
+    {
+        printf("\nENTER YOUR PHONE NUMBER (10 digits): ");
+
+        if (readLine(temp, sizeof(temp)) && isValidPhone(temp))
         {
+            strcpy(list[count].Account_holder_phone, temp);
             break;
         }
+    }
+
+    while (1)
+    {
+        printf("\nACCOUNT TYPE (1 = Savings, 2 = Current): ");
+
+        ok = readInt(&list[count].type);
+
+        if (ok && (list[count].type == SAVINGS ||
+                   list[count].type == CURRENT))
+            break;
+
         printf("Invalid choice. Please enter 1 or 2.\n");
     }
-    printf("\nENTER YOUR 4 DIGIT PIN FOR FUTURE TRANSACTION: \n");
+
+    printf("\nENTER YOUR 4 DIGIT PIN FOR FUTURE TRANSACTION: ");
     list[count].pin = readPin();
-    list[count].id = generateId(list[count].type);
+
     list[count].balance = 0;
-    printf("ACCOUNT HAS BEEN CREATED IN THE NAME OF %s WITH ACCOUNT id %d \n", list[count].Account_holder_name, list[count].id);
+
+    system("cls");
+    printf("%27s\n", BANK_NAME);
+    printf("==================================================\n");
+    printf("%32s\n", "ACCOUNT DETAILS");
+    printf("==================================================\n");
+
+    printf(" %-15s: %s\n",
+           "Holder name", list[count].Account_holder_name);
+
+    printf(" %-15s: %s\n",
+           "Father's name", list[count].Father);
+
+    printf(" %-15s: %s\n",
+           "Mother's name", list[count].Mother);
+
+    printf(" %-15s: %d\n",
+           "Age", list[count].age);
+
+    printf(" %-15s: %s\n",
+           "Address", list[count].Account_holder_address);
+
+    printf(" %-15s: %s\n",
+           "Phone number", list[count].Account_holder_phone);
+
+    printf(" %-15s: %s\n",
+           "Account Type",
+           list[count].type == SAVINGS ? "Savings" : "Current");
+
+    printf(" %-15s: Rs %.2lf\n",
+           "Total Balance", list[count].balance);
+
+    printf("==================================================\n");
+
+    if (!confirm("Confirm account creation"))
+    {
+        printf("\nNew account not created.\n");
+        return count;
+    }
+
+    list[count].id = generateId(list[count].type);
+
+    system("cls");
+    printf("\n");
+    printf("==================================================\n");
+    printf("              ACCOUNT CREATED SUCCESSFULLY\n");
+    printf("==================================================\n");
+    printf("Account ID : %d\n", list[count].id);
+
+    printf("Account has been created in the name of %s.\n",
+           list[count].Account_holder_name);
+
+    printf("==================================================\n");
+    printf("\nThank you!");
+
     return count + 1;
 }
 
@@ -720,7 +799,6 @@ void Transfer(struct account list[MAX_ACCOUNTS], int count)
            list[toslot].balance);
 }
 
-
 int deleteAccount(struct account list[MAX_ACCOUNTS], int count)
 {
     int slot;
@@ -729,7 +807,7 @@ int deleteAccount(struct account list[MAX_ACCOUNTS], int count)
     system("cls");
     printf("%22s\n", BANK_NAME);
     printf("========================================\n");
-    printf("%27s\n","DELETE ACCOUNT");
+    printf("%27s\n", "DELETE ACCOUNT");
     printf("========================================\n");
 
     printf("\n");
@@ -747,9 +825,8 @@ int deleteAccount(struct account list[MAX_ACCOUNTS], int count)
     system("cls");
     printf("%22s\n", BANK_NAME);
     printf("========================================\n");
-    printf("%27s\n","DELETE ACCOUNT");
+    printf("%27s\n", "DELETE ACCOUNT");
     printf("========================================\n");
-
 
     printf("\nACCOUNT DETAILS\n");
     printf("----------------------------------------\n");
@@ -867,7 +944,7 @@ void showHistory(struct account list[MAX_ACCOUNTS], int count)
     printf("%22s\n", BANK_NAME);
     printf("========================================\n");
     printf("%29s\n", "TRANSACTION HISTORY");
-    printf("========================================\n");   
+    printf("========================================\n");
     slot = Login(list, count);
 
     if (slot == -1)
